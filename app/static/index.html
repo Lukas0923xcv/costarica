@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plate blur lab</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1d2433; --muted: #6b7385; --line: #e3e6ec;
+    --blue: #2a40b8; --blue-soft: #e8ebfa; --good: #1f8a4c; --bad: #c2412d; --warn: #b7791f;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 22px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+  .plate-badge { font: 600 12px var(--mono); color: var(--blue); border: 2px solid var(--blue); border-radius: 5px; padding: 1px 6px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .chip.ok { background: #e6f4ec; color: var(--good); }
+  .chip.no { background: #fbeae6; color: var(--bad); }
+  .spacer { flex: 1; }
+  .layout { display: grid; grid-template-columns: 180px 1fr; min-height: calc(100vh - 53px); }
+  nav { padding: 16px 10px; border-right: 1px solid var(--line); background: var(--panel); }
+  nav button { display: block; width: 100%; text-align: left; padding: 8px 12px; margin-bottom: 4px; border: 0; border-radius: 7px; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+  nav button.active { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+  main { padding: 22px 28px; max-width: 1180px; }
+  section { display: none; }
+  section.active { display: block; }
+  h2 { font-size: 18px; margin: 0 0 14px; }
+  h3 { font-size: 14px; margin: 0 0 10px; }
+  .grid { display: grid; gap: 14px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .stat { font-size: 22px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  button.btn { border: 1px solid var(--blue); background: var(--blue); color: #fff; padding: 7px 14px; border-radius: 7px; font: inherit; cursor: pointer; }
+  button.btn.ghost { background: none; color: var(--blue); }
+  button.btn.danger { border-color: var(--bad); background: none; color: var(--bad); }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 110px; }
+  .bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--blue); width: 0; transition: width .4s; }
+  pre { font: 12px/1.45 var(--mono); background: #10141f; color: #d5dae6; padding: 12px; border-radius: 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; margin: 10px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  .cand { display: grid; grid-template-columns: 86px 1fr 56px; gap: 8px; align-items: center; font: 13px var(--mono); padding: 3px 0; }
+  .cand .pb { height: 6px; background: var(--bg); border-radius: 3px; }
+  .cand .pb div { height: 100%; background: var(--blue); border-radius: 3px; }
+  .cand.hit { color: var(--good); font-weight: 700; }
+  .cand.hit .pb div { background: var(--good); }
+  .truth { font: 600 20px var(--mono); letter-spacing: 1px; }
+  canvas { width: 100%; border-radius: 8px; background: #ddd; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .steps .card h3 span { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); text-align: center; font-size: 12px; line-height: 20px; margin-right: 6px; }
+  @media (max-width: 900px) { .g3, .g2 { grid-template-columns: 1fr; } .layout { grid-template-columns: 1fr; } nav { display: flex; gap: 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="plate-badge">ABC-123</span>
+  <h1>Plate blur lab</h1>
+  <span class="muted small">dummy plates only</span>
+  <span class="spacer"></span>
+  <span id="gpuChip" class="chip">checking GPU</span>
+  <span id="jobChip" class="chip">idle</span>
+</header>
+<div class="layout">
+  <nav>
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="pipeline">Pipeline</button>
+    <button data-tab="try">Try a plate</button>
+    <button data-tab="results">Results</button>
+  </nav>
+  <main>
+    <section id="overview" class="active">
+      <h2>Overview</h2>
+      <div class="grid g3" id="statusCards"></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h3>Quick test</h3>
+          <p class="muted">Small dataset, short training and a quick evaluation of both methods. A few minutes on the GPU.</p>
+          <button class="btn" onclick="startJob('quicktest')">Run quick test</button>
+        </div>
+        <div class="card">
+          <h3>Overnight run</h3>
+          <p class="muted">SDXL scenes, a large dataset with them, full training and the full evaluation. Several hours.</p>
+          <div class="row">
+            <div><label>Scenes</label><input id="onScenes" type="number" value="2000"></div>
+            <div><label>Training plates</label><input id="onTrain" type="number" value="300000"></div>
+            <div><label>Epochs</label><input id="onEpochs" type="number" value="20"></div>
+          </div>
+          <div style="margin-top:10px"><button class="btn" onclick="startJob('overnight', {scenes: +onScenes.value, train: +onTrain.value, epochs: +onEpochs.value})">Start overnight run</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <h2>Pipeline</h2>
+      <div class="grid g2 steps">
+        <div class="card"><h3><span>1</span>Car scenes (SDXL)</h3>
+          <p class="muted small">Rear views of cars; the dummy plate is placed into them later. About 3-5 s each.</p>
+          <div class="row"><div><label>Number of scenes</label><input id="scN" type="number" value="200"></div>
+          <div><button class="btn" onclick="startJob('scenes', {n: +scN.value})">Generate</button></div></div></div>
+        <div class="card"><h3><span>2</span>Training data (Rust)</h3>
+          <p class="muted small">Plates in scenes (or procedural cars), all four difficulty levels, blur 8-28.</p>
+          <div class="row"><div><label>Train</label><input id="dTrain" type="number" value="300000"></div>
+          <div><label>Validation</label><input id="dVal" type="number" value="5000"></div>
+          <div><button class="btn" onclick="startJob('data', {train: +dTrain.value, val: +dVal.value})">Generate</button></div></div></div>
+        <div class="card"><h3><span>3</span>Train the network</h3>
+          <div class="row"><div><label>Epochs</label><input id="tEp" type="number" value="20"></div>
+          <div><label>Width</label><input id="tW" type="number" value="48"></div>
+          <div><button class="btn" onclick="startJob('train', {epochs: +tEp.value, width: +tW.value})">Train</button></div></div></div>
+        <div class="card"><h3><span>4</span>Evaluate</h3>
+          <p class="muted small">Network and template matcher on the same test plates.</p>
+          <div class="row"><div><label>Mode</label><select id="eMode"><option value="quick">quick (minutes)</option><option value="full">full (hours)</option></select></div>
+          <div><button class="btn" onclick="startJob('eval', {mode: eMode.value})">Evaluate</button></div></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row" style="align-items:center"><h3 style="margin:0;flex:1" id="jobTitle">No job running</h3>
+          <button class="btn danger" id="stopBtn" onclick="stopJob()" disabled>Stop</button></div>
+        <div class="bar" style="margin-top:10px"><div id="jobBar"></div></div>
+        <div class="small muted" id="jobMeta" style="margin-top:6px"></div>
+        <pre id="jobLog"></pre>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Training curve</h3><svg id="trainChart" width="100%" height="220"></svg></div>
+    </section>
+
+    <section id="try">
+      <h2>Try a plate</h2>
+      <div class="grid g2">
+        <div class="card">
+          <div class="row">
+            <div><label>Test set</label><select id="setSel"></select></div>
+            <div><button class="btn ghost" onclick="randomSample()">Random plate</button></div>
+            <div><label>or upload a blurred crop</label><input type="file" id="upl" accept="image/*" onchange="uploadImg()"></div>
+          </div>
+          <div style="margin-top:12px"><canvas id="cv" width="732" height="366"></canvas></div>
+          <div class="row" style="margin-top:10px;align-items:center">
+            <div><div class="small muted">True number</div><div class="truth" id="truth">-</div></div>
+            <div class="small muted" id="sampleMeta"></div>
+            <div><button class="btn" id="recBtn" onclick="recoverNow()" disabled>Recover</button></div>
+          </div>
+          <div class="note">Green outline: plate corners found by the template matcher. Grey dashed: true corners (test sets only).</div>
+        </div>
+        <div class="grid">
+          <div class="card"><h3>Network <span class="muted small" id="nnTime"></span></h3><div id="nnRes" class="muted small">-</div></div>
+          <div class="card"><h3>Template matcher <span class="muted small" id="tpTime"></span></h3><div id="tpRes" class="muted small">-</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Render a dummy plate</h3>
+        <div class="row"><div><input id="plateNum" value="BMT-584" maxlength="7"></div><div><button class="btn ghost" onclick="renderPlate()">Render</button></div></div>
+        <img id="plateImg" style="max-width:420px;margin-top:10px;display:none;border-radius:6px">
+      </div>
+    </section>
+
+    <section id="results">
+      <h2>Results</h2>
+      <div class="row" style="margin-bottom:12px"><div style="max-width:200px"><select id="resMode" onchange="loadResults()"><option value="quick">quick</option><option value="full">full</option></select></div>
+        <div class="small muted" id="resMeta"></div></div>
+      <div class="card"><table id="resTable"></table></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h3>Exact plate vs blur strength <span class="muted small">(blur sigma in px, flat plates)</span></h3><svg id="sweepChart" width="100%" height="240"></svg></div>
+        <div class="card"><h3>Is the confidence honest?</h3><div id="calib" class="small"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const pct = v => v == null ? "-" : (v * 100).toFixed(0) + "%";
+let current = null;
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  history.replaceState(null, "", "#" + b.dataset.tab);
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === b.dataset.tab));
+  if (b.dataset.tab === "results") loadResults();
+  if (b.dataset.tab === "try") loadSets();
+});
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+function card(title, value, sub) {
+  return `<div class="card"><div class="small muted">${title}</div><div class="stat">${value}</div><div class="small muted">${sub || ""}</div></div>`;
+}
+
+async function loadStatus() {
+  const s = await api("/api/status");
+  const g = $("#gpuChip");
+  g.textContent = s.gpu ? `${s.gpu.name} · ${s.gpu.memory_gb} GB` : "no GPU (CPU only)";
+  g.className = "chip " + (s.gpu ? "ok" : "no");
+  const last = s.history.length ? s.history[s.history.length - 1] : null;
+  $("#statusCards").innerHTML =
+    card("Generator", s.platesim ? "built" : "missing", s.platesim ? "Rust, platesim" : "run ./setup.sh") +
+    card("Car scenes", s.scenes, s.scenes ? "SDXL images" : "procedural backgrounds until generated") +
+    card("Training data", s.data.train.toLocaleString(), `${s.data.val.toLocaleString()} for validation`) +
+    card("Network", s.model ? "trained" : "not yet", last ? `last epoch: ${pct(last.val_exact)} exact, ${pct(last.val_chars)} characters` : "") +
+    card("Evaluations", s.evals.length ? s.evals.join(", ") : "none", "see Results") +
+    card("PyTorch", s.torch, s.gpu ? "CUDA available" : "CUDA not available");
+  drawTrain(s.history);
+}
+
+async function startJob(cmd, args) {
+  try { await api("/api/jobs", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cmd, args: args || {}})}); }
+  catch (e) { alert(e.message); return; }
+  document.querySelector('nav button[data-tab="pipeline"]').click();
+  pollJob();
+}
+
+async function stopJob() { await api("/api/jobs/stop", {method: "POST"}); }
+
+function fmtTime(s) { if (s == null) return ""; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; }
+
+async function pollJob() {
+  const j = await api("/api/jobs/current");
+  const chip = $("#jobChip");
+  if (!j.id) { chip.textContent = "idle"; chip.className = "chip"; return; }
+  chip.textContent = j.running ? `running: ${j.cmd}` : `${j.cmd} ${j.exit === 0 ? "finished" : "stopped"}`;
+  chip.className = "chip " + (j.running ? "" : j.exit === 0 ? "ok" : "no");
+  const p = j.progress || {};
+  $("#jobTitle").textContent = `${j.cmd}${p.phase ? " · " + p.phase : ""}`;
+  let frac = null;
+  if (p.total && p.done != null) frac = p.done / p.total;
+  if (p.steps && p.step != null) frac = p.step / p.steps;
+  const m = (j.log || "").match(/(\d+)\/(\d+)\s+\d+ images\/s/g);
+  if (frac == null && m) { const [a, b] = m[m.length - 1].split(" ")[0].split("/").map(Number); frac = a / b; }
+  $("#jobBar").style.width = frac == null ? (j.running ? "15%" : "100%") : (frac * 100).toFixed(1) + "%";
+  $("#jobMeta").textContent = `elapsed ${fmtTime(j.elapsed_s)}` + (p.eta_s != null ? ` · about ${fmtTime(p.eta_s)} left` : "") + (p.loss != null ? ` · loss ${p.loss}` : "");
+  $("#jobLog").textContent = j.log;
+  $("#jobLog").scrollTop = 1e9;
+  $("#stopBtn").disabled = !j.running;
+  if (p.history) drawTrain(p.history);
+  if (j.running) setTimeout(pollJob, 2000); else loadStatus();
+}
+
+function lineChart(svg, series, xs, opts) {
+  const W = svg.clientWidth || 500, H = +svg.getAttribute("height"), L = 40, R = 12, T = 34, B = 24;
+  const xmin = Math.min(...xs), xmax = Math.max(...xs) === xmin ? xmin + 1 : Math.max(...xs);
+  const px = x => L + (x - xmin) / (xmax - xmin) * (W - L - R), py = v => H - B - v * (H - T - B);
+  let s = "";
+  for (let v = 0; v <= 1.0001; v += 0.25) s += `<line x1="${L}" x2="${W - R}" y1="${py(v)}" y2="${py(v)}" stroke="#e3e6ec"/><text x="4" y="${py(v) + 4}" font-size="11" fill="#6b7385">${pct(v)}</text>`;
+  xs.forEach(x => s += `<text x="${px(x) - 6}" y="${H - 8}" font-size="11" fill="#6b7385">${x}</text>`);
+  series.forEach((ser, k) => {
+    const pts = ser.values.map((v, i) => v == null ? null : [px(xs[i]), py(v)]).filter(Boolean);
+    if (pts.length) s += `<polyline fill="none" stroke="${ser.color}" stroke-width="2" points="${pts.map(p => p.join(",")).join(" ")}"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${ser.color}"/>`).join("");
+    // Legend in one row above the plot area, so it never covers data
+    s += `<rect x="${L + k * 150}" y="10" width="12" height="3" fill="${ser.color}"/><text x="${L + 18 + k * 150}" y="15" font-size="11" fill="#1d2433">${ser.name}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function drawTrain(h) {
+  if (!h || !h.length) { $("#trainChart").innerHTML = '<text x="10" y="20" fill="#6b7385" font-size="12">No training yet</text>'; return; }
+  lineChart($("#trainChart"), [
+    {name: "exact plate (val)", color: "#2a40b8", values: h.map(e => e.val_exact)},
+    {name: "characters (val)", color: "#1f8a4c", values: h.map(e => e.val_chars)}], h.map(e => e.epoch));
+}
+
+// ---- Try a plate ----
+let sample = null;
+async function loadSets() {
+  const sets = await api("/api/sets");
+  const sel = $("#setSel");
+  if (!sets.length) { sel.innerHTML = "<option>run an evaluation first</option>"; return; }
+  if (sel.options.length !== sets.length) sel.innerHTML = sets.map(s => `<option ${s.endsWith("/medium") ? "selected" : ""}>${s}</option>`).join("");
+}
+
+function drawImage(path, corners, found) {
+  const img = new Image();
+  img.onload = () => {
+    const c = $("#cv"), x = c.getContext("2d");
+    x.clearRect(0, 0, c.width, c.height);
+    x.drawImage(img, 0, 0, c.width, c.height);
+    const k = c.width / 366;
+    const poly = (pts, color, dash) => { x.setLineDash(dash); x.strokeStyle = color; x.lineWidth = 3; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0] * k, p[1] * k) : x.moveTo(p[0] * k, p[1] * k)); x.closePath(); x.stroke(); };
+    if (corners) poly(corners, "rgba(80,80,80,.8)", [8, 6]);
+    if (found) poly(found, "#1f8a4c", []);
+  };
+  img.src = "/api/image?path=" + encodeURIComponent(path);
+}
+
+async function randomSample() {
+  sample = await api("/api/sample?set=" + encodeURIComponent($("#setSel").value));
+  $("#truth").textContent = sample.plate;
+  $("#sampleMeta").textContent = `level ${sample.level} · blur ${sample.sigma.toFixed(1)}`;
+  $("#recBtn").disabled = false;
+  $("#nnRes").innerHTML = $("#tpRes").innerHTML = "-";
+  $("#nnTime").textContent = $("#tpTime").textContent = "";
+  drawImage(sample.path, sample.corners, null);
+}
+
+async function uploadImg() {
+  const f = $("#upl").files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await api("/api/upload", {method: "POST", body: fd});
+  sample = {path: r.path, plate: null, corners: null};
+  $("#truth").textContent = "unknown"; $("#sampleMeta").textContent = "uploaded";
+  $("#recBtn").disabled = false;
+  drawImage(sample.path, null, null);
+}
+
+function candList(r) {
+  if (r.error) return `<span class="muted">${r.error}</span>`;
+  return r.plates.slice(0, 6).map((p, i) => `<div class="cand ${sample.plate === p ? "hit" : ""}"><span>${p}</span><div class="pb"><div style="width:${(r.probs[i] * 100).toFixed(1)}%"></div></div><span>${(r.probs[i] * 100).toFixed(1)}%</span></div>`).join("");
+}
+
+async function recoverNow() {
+  $("#recBtn").disabled = true;
+  $("#nnRes").textContent = "working…"; $("#tpRes").textContent = "working… (a few seconds on the GPU)";
+  const body = m => JSON.stringify({path: sample.path, methods: m});
+  const h = {method: "POST", headers: {"Content-Type": "application/json"}};
+  api("/api/recover", {...h, body: body(["nn"])}).then(r => { $("#nnRes").innerHTML = candList(r.nn); $("#nnTime").textContent = r.nn.seconds != null ? `${r.nn.seconds}s` : ""; });
+  try {
+    const r = await api("/api/recover", {...h, body: body(["template"])});
+    $("#tpRes").innerHTML = candList(r.template) + `<div class="note">blur estimate ${r.template.sigma}</div>`;
+    $("#tpTime").textContent = `${r.template.seconds}s`;
+    drawImage(sample.path, sample.corners, r.template.corners);
+  } catch (e) { $("#tpRes").textContent = e.message; }
+  $("#recBtn").disabled = false;
+}
+
+function renderPlate() {
+  const n = $("#plateNum").value.toUpperCase().trim();
+  const im = $("#plateImg"); im.style.display = "block";
+  im.src = "/api/plate.png?number=" + encodeURIComponent(n) + "&t=" + Date.now();
+}
+
+// ---- Results ----
+async function loadResults() {
+  let r;
+  try { r = await api("/api/eval/" + $("#resMode").value); }
+  catch (e) { $("#resTable").innerHTML = "<tr><td>No results for this mode yet</td></tr>"; $("#resMeta").textContent = ""; $("#sweepChart").innerHTML = ""; $("#calib").innerHTML = ""; return; }
+  $("#resMeta").textContent = `run ${r.time}` + (r.template_temperature ? ` · template temperature ${Math.round(r.template_temperature)}` : "");
+  let rows = `<tr><th>Test set</th><th>Method</th><th>Plates</th><th>Exact</th><th>Top 5</th><th>Characters</th><th>Mean confidence</th></tr>`;
+  for (const [name, e] of Object.entries(r.sets)) {
+    if (name.startsWith("sweep")) continue;
+    for (const [m, s] of Object.entries(e)) rows += `<tr><td>${name}</td><td>${m === "nn" ? "network" : "template"}</td><td>${s.n}</td><td>${pct(s.exact)}</td><td>${pct(s.top5)}</td><td>${pct(s.chars)}</td><td>${pct(s.mean_conf)}</td></tr>`;
+  }
+  $("#resTable").innerHTML = rows;
+  const sweep = Object.entries(r.sets).filter(([n]) => n.startsWith("sweep_s")).map(([n, e]) => [+n.slice(7), e]).sort((a, b) => a[0] - b[0]);
+  if (sweep.length) lineChart($("#sweepChart"), [
+    {name: "network", color: "#2a40b8", values: sweep.map(([, e]) => e.nn ? e.nn.exact : null)},
+    {name: "template", color: "#b7791f", values: sweep.map(([, e]) => e.template ? e.template.exact : null)}], sweep.map(([s]) => s));
+  let cal = "";
+  for (const [name, e] of Object.entries(r.sets)) {
+    if (name.startsWith("sweep")) continue;
+    for (const [m, s] of Object.entries(e)) cal += `<div style="margin-bottom:8px"><b>${name}, ${m === "nn" ? "network" : "template"}</b>: ` + (s.bins || []).map(b => `${pct(b.range[0])}-${pct(b.range[1])} confident: ${b.n} plates, ${pct(b.correct)} right`).join(" · ") + "</div>";
+  }
+  $("#calib").innerHTML = cal || "-";
+}
+
+loadStatus(); pollJob(); setInterval(loadStatus, 30000);
+const startTab = document.querySelector(`nav button[data-tab="${location.hash.slice(1)}"]`);
+if (startTab) startTab.click();
+</script>
+</body>
+</html>

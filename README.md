@@ -1,51 +1,68 @@
-# Costa Rica dummy plates
+# Plate blur lab
 
-Generates dummy Costa Rica licence plates (format ABC-123), blurs them like GeoGuessr does, and tests how much of the number can be recovered from the blur by template matching. All plates are invented and drawn with a stand-in font (Arial on Windows, DejaVu Sans on Linux).
+Generates dummy Costa Rica licence plates (format ABC-123), places them into car photos, blurs them like GeoGuessr does, and tests two ways of reading the number back from the blur: a neural network and a template matcher. Everything runs locally; the heavy parts use an NVIDIA GPU.
 
-## Files
+All plates are invented and drawn with DejaVu Sans as a stand-in font, not the font real plates use.
 
-| File | Purpose |
+The previous Python-only version is tagged `v1` (`git checkout v1`).
+
+## Parts
+
+| Folder | What it does |
 |---|---|
-| `gen_plates.py` | Dummy plates, sharp and blurred, named after their number |
-| `sim_photos.py` | Turns dummy plates into simulated photos: perspective, dirt, uneven light, loose crop box (levels easy, medium, hard) |
-| `recover_plate.py` | Recovers the number from a blurred plate; `--photo` for simulated photos |
-| `eval_recover.py` | Runs the recovery on plates with known numbers and reports accuracy and confidence calibration |
-| `report.txt` | Results of the last full evaluation run |
+| `platesim/` | Rust generator: renders plates, composes them into scenes with perspective, dirt and lighting, applies the blur, writes datasets in parallel |
+| `app/scenes.py` | Car scenes from a local SDXL model, and an optional pass that blends the plate edges without touching the plate itself |
+| `app/nn.py` | ResNet-style network with one head per character, trained on generated data |
+| `app/matcher.py` | Template matcher in PyTorch: fits plate pose, blur strength and lighting, then searches the characters |
+| `app/evaluate.py` | Both methods on the same fixed test sets, plus a blur-strength sweep |
+| `app/server.py`, `app/static/` | Local web app |
 
-`plates/`, `photos/` and `results/` are generated and not tracked in git.
+## Setup (Linux)
 
-## Setup
+Needs an NVIDIA GPU with a current driver (`nvidia-smi` must work), Rust (`curl https://sh.rustup.rs -sSf | sh`), and Python 3.10 or newer with `venv`.
 
 ```
-pip install pillow opencv-python numpy
+git clone https://github.com/Lukas0923xcv/costarica.git
+cd costarica
+./setup.sh
+./run.sh
 ```
+
+Then open http://localhost:8000. `setup.sh` builds the generator, creates `.venv` with PyTorch and the other packages, and checks that PyTorch sees the GPU. Run it again after a `git pull` that changes `platesim/` or `requirements.txt`.
+
+Disk space: about 7 GB for the SDXL model (downloaded on first scene generation), and 1-2 GB per 300,000 training images.
 
 ## Usage
 
+From the web app: Overview has a quick test (a few minutes) and an overnight run. Pipeline runs single steps and shows progress and logs. Try a plate picks a random test plate or takes an upload and shows both methods' answers. Results shows the evaluation tables, the blur sweep and how well the confidence matches the hit rate.
+
+Same steps from the command line, inside `.venv`:
+
 ```
-python gen_plates.py --count 2000 --out plates
-python sim_photos.py --count 20 --level easy --out photos
-
-python recover_plate.py plates/blurred/<number>.jpg --top 10
-python recover_plate.py photos/blurred/<number>.jpg --photo --top 10
-
-python eval_recover.py run --n 10
-python eval_recover.py run --n 5 photo_calib photo_easy_new photo_easy_old
-python eval_recover.py report
+python -m app quicktest                  # small data, short training, quick evaluation
+python -m app overnight                  # 2000 scenes, 300k plates, 20 epochs, full evaluation
+python -m app scenes --n 200             # SDXL scenes into data/scenes
+python -m app data --train 300000        # training and validation data
+python -m app train --epochs 20
+python -m app eval --mode quick          # or --mode full
+python -m app recover some_blurred.jpg
 ```
 
-Photo mode takes about a minute per plate, longer on slower machines.
+The generator also works on its own:
 
-## Results (from report.txt)
+```
+./platesim/target/release/platesim dataset --out data/x --count 1000 --level medium --scenes data/scenes
+./platesim/target/release/platesim plate --number KTR-402 --out plate.png
+```
 
-| Test | Exact number | Characters correct |
-|---|---|---|
-| Flat plate, known layout | 95% | 98% |
-| Flat plate, unknown blur and offset | 60% | 86% |
-| Flat plate, heavy blur (sigma 24) | 72% | 89% |
-| Flat plate, other font | 10% | 63% |
-| Simulated photo, easy | 40% | 78% |
-| Simulated photo, medium | 35% | 72% |
-| Simulated photo, hard | 5% | 39% |
+Levels: `flat` (plate fills the crop), `easy`, `medium`, `hard` (strong tilt, dirt, shadows), `mixed` (all four).
 
-The method needs the exact font and layout of the plates it reads. With a different font it fails, which also holds for real plates.
+## How the two methods work
+
+The network sees the blurred crop at 192 x 96 px. Six classifier heads read a 2 x 12 feature grid, so each head can focus on where its character sits. Its probabilities are calibrated on validation plates.
+
+The template matcher uses the fact that blur is linear: the blurred plate equals the blurred background plus one blurred template per character, shifted to its place in the layout. It first finds the plate's pose (position, size, rotation, keystone, shear) and the blur strength with a model that doesn't depend on the characters, then searches the six characters, scoring whole batches of candidates at once. Lighting is a smooth gain and offset across the plate, fitted in closed form for every candidate.
+
+## Limits
+
+Both methods only know the stand-in font and the dummy layout. On a plate with another font they fail; an earlier test with a real plate photo found 2 of 6 characters.

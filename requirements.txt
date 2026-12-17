@@ -1,0 +1,12 @@
+# torch is installed by setup.sh (CUDA build from PyPI)
+numpy
+opencv-python-headless
+pillow
+fastapi
+uvicorn
+python-multipart
+# Scene generation with SDXL
+diffusers
+transformers
+accelerate
+safetensors
