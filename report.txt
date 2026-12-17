@@ -1,0 +1,122 @@
+Calibrated temperature on 'calib': 1778.3 (Brier score 0.157)
+
+known_layout (40 plates)
+  exact plate correct (top 1): 38/40 = 95%
+  true plate in top 5:         40/40 = 100%
+  characters correct:          236/240 = 98%
+  median rank of true plate:   1
+  search failures (true plate fits better than the answer): 1
+  mean confidence of top answer: 77%  vs accuracy 95%
+    confidence 0%-50%:   4 plates, 75% correct
+    confidence 50%-90%:  16 plates, 94% correct
+    confidence 90%-99%:  14 plates, 100% correct
+    confidence 99%-100%:   6 plates, 100% correct
+  examples of misses (true -> answer): BZI-542->BZJ-542, LPA-964->UIN-964
+
+unknown_layout (40 plates)
+  exact plate correct (top 1): 24/40 = 60%
+  true plate in top 5:         30/40 = 75%
+  characters correct:          207/240 = 86%
+  median rank of true plate:   1
+  search failures (true plate fits better than the answer): 1
+  mean confidence of top answer: 49%  vs accuracy 60%
+    confidence 0%-50%:  20 plates, 25% correct
+    confidence 50%-90%:  15 plates, 93% correct
+    confidence 90%-99%:   3 plates, 100% correct
+    confidence 99%-100%:   2 plates, 100% correct
+  layout fit error: sigma 0.3, dx 0.9, dy 1.9 px (mean absolute)
+  examples of misses (true -> answer): NZA-647->REN-997, ECK-173->EUS-173, SAV-157->SAK-157, VSY-559->VGY-918, FGU-000->YGU-000, KUG-451->AUG-451, OAH-716->DAH-716, CEK-778->CDE-778
+
+other_font (40 plates)
+  exact plate correct (top 1): 4/40 = 10%
+  true plate in top 5:         11/40 = 28%
+  characters correct:          151/240 = 63%
+  median rank of true plate:   14
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 25%  vs accuracy 10%
+    confidence 0%-50%:  37 plates, 8% correct
+    confidence 50%-90%:   2 plates, 0% correct
+    confidence 90%-99%:   1 plates, 100% correct
+  layout fit error: sigma 0.6, dx 2.4, dy 1.4 px (mean absolute)
+  examples of misses (true -> answer): LCO-303->LCQ-305, HLP-813->HLP-922, TPQ-029->TPO-509, IYR-853->YYP-801, DJD-704->GLB-704, MKT-574->MKT-374, IMD-942->XBS-942, AAF-551->AAP-001
+
+heavy_blur (40 plates)
+  exact plate correct (top 1): 29/40 = 72%
+  true plate in top 5:         40/40 = 100%
+  characters correct:          213/240 = 89%
+  median rank of true plate:   1
+  search failures (true plate fits better than the answer): 8
+  mean confidence of top answer: 36%  vs accuracy 72%
+    confidence 0%-50%:  29 plates, 62% correct
+    confidence 50%-90%:  11 plates, 100% correct
+  examples of misses (true -> answer): CRP-612->YDP-612, DAT-597->GKF-597, BYU-065->NFU-865, XLJ-632->XIL-832, VAB-572->JAW-572, MWC-693->MWC-850, TES-320->TES-183, EHJ-707->IEH-707
+
+Photo mode: calibrated temperature on 'photo_calib': 1995.3 (Brier score 0.091)
+
+photo_easy_old (20 plates)
+  exact plate correct (top 1): 0/20 = 0%
+  true plate in top 5:         0/20 = 0%
+  characters correct:          26/120 = 22%
+  median rank of true plate:   388
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 3%  vs accuracy 0%
+    confidence 0%-50%:  20 plates, 0% correct
+  examples of misses (true -> answer): QLD-604->LCY-713, ZMC-992->YPA-789, OUE-416->CUX-414, IAP-901->VIP-451, JRL-815->IYL-717, CQQ-313->CYL-171, ZAC-883->DIC-497, LAT-447->LXI-143
+
+photo_easy_new (20 plates)
+  exact plate correct (top 1): 8/20 = 40%
+  true plate in top 5:         13/20 = 65%
+  characters correct:          94/120 = 78%
+  median rank of true plate:   2
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 53%  vs accuracy 40%
+    confidence 0%-50%:  10 plates, 0% correct
+    confidence 50%-90%:   4 plates, 50% correct
+    confidence 90%-99%:   3 plates, 100% correct
+    confidence 99%-100%:   3 plates, 100% correct
+  plate corner error: median 1.8 px, mean 2.9 px (frame 366x183)
+  examples of misses (true -> answer): QLD-604->DLD-604, OUE-416->QUE-416, IAP-901->JAP-901, JRL-815->YIC-073, CQQ-313->CQO-313, LAT-447->LAF-447, WMT-065->WMT-783, AAO-880->BAD-880
+
+photo_medium_old (20 plates)
+  exact plate correct (top 1): 0/20 = 0%
+  true plate in top 5:         0/20 = 0%
+  characters correct:          12/120 = 10%
+  median rank of true plate:   401
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 2%  vs accuracy 0%
+    confidence 0%-50%:  20 plates, 0% correct
+  examples of misses (true -> answer): IAM-886->YYI-347, JRQ-505->THF-777, FPQ-751->CYA-722, RDB-556->FCR-774, NVC-171->CCY-773, UTV-289->YYY-878, VLA-099->EGA-447, YEZ-006->TYI-713
+
+photo_medium_new (20 plates)
+  exact plate correct (top 1): 7/20 = 35%
+  true plate in top 5:         9/20 = 45%
+  characters correct:          86/120 = 72%
+  median rank of true plate:   7
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 34%  vs accuracy 35%
+    confidence 0%-50%:  13 plates, 15% correct
+    confidence 50%-90%:   7 plates, 71% correct
+  plate corner error: median 2.6 px, mean 3.7 px (frame 366x183)
+  examples of misses (true -> answer): IAM-886->ARP-886, JRQ-505->SKG-558, FPQ-751->FPU-751, RDB-556->RDB-156, NVC-171->MVC-171, XSA-900->PDR-998, HFD-509->NYV-509, GXZ-816->GXZ-619
+
+photo_hard_old (20 plates)
+  exact plate correct (top 1): 0/20 = 0%
+  true plate in top 5:         0/20 = 0%
+  characters correct:          7/120 = 6%
+  median rank of true plate:   401
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 1%  vs accuracy 0%
+    confidence 0%-50%:  20 plates, 0% correct
+  examples of misses (true -> answer): MAZ-216->YLL-238, SUH-055->ELA-111, HGT-974->CTY-738, EGM-051->YYY-938, OVN-407->JII-578, AXN-741->YLY-038, ZVE-940->CYY-771, WTR-414->MTP-771
+
+photo_hard_new (20 plates)
+  exact plate correct (top 1): 1/20 = 5%
+  true plate in top 5:         1/20 = 5%
+  characters correct:          47/120 = 39%
+  median rank of true plate:   401
+  search failures (true plate fits better than the answer): 0
+  mean confidence of top answer: 10%  vs accuracy 5%
+    confidence 0%-50%:  19 plates, 0% correct
+    confidence 90%-99%:   1 plates, 100% correct
+  plate corner error: median 13.0 px, mean 15.3 px (frame 366x183)
+  examples of misses (true -> answer): MAZ-216->WLC-211, SUH-055->EUH-553, HGT-974->LWB-778, EGM-051->BCM-881, OVN-407->MZW-770, AXN-741->WCW-711, WTR-414->WTW-788, NMM-259->NOM-215
