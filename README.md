@@ -4,7 +4,7 @@ Generates dummy Costa Rica licence plates (format ABC-123), places them into car
 
 All plates are invented and drawn with DejaVu Sans as a stand-in font, not the font real plates use.
 
-The previous Python-only version is tagged `v1` (`git checkout v1`).
+The previous Python-only version is on the branch `v1` (`git checkout v1`, back with `git checkout main`).
 
 ## Parts
 
