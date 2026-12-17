@@ -88,7 +88,8 @@ def cmd_quicktest(progress=None):
     # The quick model doesn't replace a real one
     if not (nn.MODEL_DIR / "model.pt").exists():
         nn.MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        shutil.copy(RUNS / "nn_quick" / "model.pt", nn.MODEL_DIR / "model.pt")
+        for f in ("model.pt", "history.json"):
+            shutil.copy(RUNS / "nn_quick" / f, nn.MODEL_DIR / f)
     p({"phase": "quicktest: evaluation"})
     cmd_eval("quick", progress)
     print(f"quicktest done in {time.time() - t0:.0f}s")
