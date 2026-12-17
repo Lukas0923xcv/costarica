@@ -313,7 +313,7 @@ async function uploadImg() {
 
 function candList(r) {
   if (r.error) return `<span class="muted">${r.error}</span>`;
-  return r.plates.slice(0, 6).map((p, i) => `<div class="cand ${sample.plate === p ? "hit" : ""}"><span>${p}</span><div class="pb"><div style="width:${(r.probs[i] * 100).toFixed(1)}%"></div></div><span>${(r.probs[i] * 100).toFixed(1)}%</span></div>`).join("");
+  return r.plates.slice(0, 5).map((p, i) => `<div class="cand ${sample.plate === p ? "hit" : ""}"><span>${p}</span><div class="pb"><div style="width:${(r.probs[i] * 100).toFixed(1)}%"></div></div><span>${(r.probs[i] * 100).toFixed(1)}%</span></div>`).join("");
 }
 
 async function recoverNow() {
